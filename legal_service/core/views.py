@@ -2,7 +2,9 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth import authenticate, login, logout
 from django.http import JsonResponse
-from .models import ChatRoom, Message, LegalService, Consultation
+from django.core.mail import send_mail
+from django.conf import settings
+from .models import ChatRoom, Message, LegalService, Consultation, EmailVerificationCode
 from django.contrib.auth.models import User
 import json
 
@@ -103,18 +105,75 @@ def get_messages(request, room_id):
 
 
 def register_view(request):
-    """Регистрация пользователя"""
+    """Регистрация пользователя с подтверждением email"""
     if request.method == 'POST':
-        username = request.POST.get('username')
-        email = request.POST.get('email')
-        password = request.POST.get('password')
+        step = request.POST.get('step', 'request_code')
         
-        if User.objects.filter(username=username).exists():
-            return render(request, 'core/register.html', {'error': 'Пользователь уже существует'})
+        if step == 'request_code':
+            # Шаг 1: Запрос кода подтверждения
+            username = request.POST.get('username')
+            email = request.POST.get('email')
+            password = request.POST.get('password')
+            
+            # Сохраняем данные в сессии
+            request.session['registration_data'] = {
+                'username': username,
+                'email': email,
+                'password': password,
+            }
+            
+            # Проверяем существует ли пользователь
+            if User.objects.filter(username=username).exists():
+                return render(request, 'core/register.html', {
+                    'error': 'Пользователь уже существует'
+                })
+            
+            if User.objects.filter(email=email).exists():
+                return render(request, 'core/register.html', {
+                    'error': 'Email уже зарегистрирован'
+                })
+            
+            # Генерируем и отправляем код
+            verification = EmailVerificationCode.create_for_email(email)
+            
+            send_mail(
+                subject='Код подтверждения регистрации',
+                message=f'Ваш код подтверждения: {verification.code}\n\nКод действителен в течение 15 минут.',
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+            
+            return render(request, 'core/verify_email.html', {
+                'email': email,
+                'success_message': f'Код подтверждения отправлен на {email}'
+            })
         
-        user = User.objects.create_user(username=username, email=email, password=password)
-        login(request, user)
-        return redirect('dashboard')
+        elif step == 'verify_code':
+            # Шаг 2: Проверка кода
+            email = request.POST.get('email')
+            code = request.POST.get('code')
+            
+            if EmailVerificationCode.verify_code(email, code):
+                # Код верный, создаем пользователя
+                reg_data = request.session.get('registration_data', {})
+                
+                user = User.objects.create_user(
+                    username=reg_data.get('username'),
+                    email=reg_data.get('email'),
+                    password=reg_data.get('password')
+                )
+                
+                # Очищаем сессию
+                request.session.pop('registration_data', None)
+                
+                login(request, user)
+                return redirect('dashboard')
+            else:
+                return render(request, 'core/verify_email.html', {
+                    'email': email,
+                    'error': 'Неверный или истекший код подтверждения'
+                })
     
     return render(request, 'core/register.html')
 

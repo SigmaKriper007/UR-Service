@@ -1,5 +1,63 @@
 from django.db import models
 from django.contrib.auth.models import User
+import random
+from datetime import timedelta
+from django.utils import timezone
+
+
+class EmailVerificationCode(models.Model):
+    """Модель для хранения кодов подтверждения email"""
+    email = models.EmailField(db_index=True)
+    code = models.CharField(max_length=6)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_used = models.BooleanField(default=False)
+    
+    class Meta:
+        ordering = ['-created_at']
+    
+    def __str__(self):
+        return f"Code for {self.email}"
+    
+    @classmethod
+    def generate_code(cls):
+        """Генерация 6-значного кода"""
+        return ''.join([str(random.randint(0, 9)) for _ in range(6)])
+    
+    @classmethod
+    def create_for_email(cls, email):
+        """Создание нового кода для email"""
+        # Помечаем все предыдущие коды как использованные
+        cls.objects.filter(email=email.lower(), is_used=False).update(is_used=True)
+        
+        code = cls.generate_code()
+        verification = cls.objects.create(email=email.lower(), code=code)
+        return verification
+    
+    @classmethod
+    def verify_code(cls, email, code):
+        """Проверка кода подтверждения"""
+        email = email.lower()
+        # Ищем неиспользованный код, созданный не более 15 минут назад
+        cutoff_time = timezone.now() - timedelta(minutes=15)
+        
+        try:
+            verification = cls.objects.get(
+                email=email,
+                code=code,
+                is_used=False,
+                created_at__gte=cutoff_time
+            )
+            verification.is_used = True
+            verification.save(update_fields=['is_used'])
+            return True
+        except cls.DoesNotExist:
+            return False
+    
+    @classmethod
+    def cleanup_old_codes(cls):
+        """Удаление старых кодов (старше 1 часа)"""
+        cutoff_time = timezone.now() - timedelta(hours=1)
+        cls.objects.filter(created_at__lt=cutoff_time).delete()
 
 
 class ChatRoom(models.Model):
