@@ -1,0 +1,63 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="form-container">
+    <h2 style="text-align: center; margin-bottom: 2rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Подтверждение Email</h2>
+    
+    {% if success_message %}
+    <div style="background: #e6ffe6; color: #27ae60; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; text-align: center;">
+        {{ success_message }}
+    </div>
+    {% endif %}
+    
+    {% if error %}
+    <div style="background: #ffe6e6; color: #d63031; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; text-align: center;">
+        {{ error }}
+    </div>
+    {% endif %}
+    
+    <div style="background: rgba(255, 255, 255, 0.05); padding: 1.5rem; border-radius: 15px; backdrop-filter: blur(10px); margin-bottom: 1.5rem;">
+        <p style="text-align: center; color: var(--text-light); margin-bottom: 1rem;">
+            Мы отправили 6-значный код подтверждения на email:<br>
+            <strong style="color: var(--primary);">{{ email }}</strong>
+        </p>
+        <p style="text-align: center; color: var(--text-light); font-size: 0.9rem;">
+            Код действителен в течение 15 минут. Проверьте папку "Спам", если письмо не пришло.
+        </p>
+    </div>
+    
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="step" value="verify_code">
+        <input type="hidden" name="email" value="{{ email }}">
+        
+        <div class="form-group">
+            <label for="code">Код подтверждения</label>
+            <input type="text" name="code" id="code" required placeholder="Введите 6-значный код" 
+                   maxlength="6" pattern="[0-9]{6}" inputmode="numeric"
+                   style="letter-spacing: 0.5rem; text-align: center; font-size: 1.2rem;">
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Подтвердить</button>
+        
+        <p style="text-align: center; margin-top: 1.5rem; color: var(--text-light);">
+            <a href="{% url 'register' %}" style="color: var(--primary); font-weight: 600;">Вернуться к регистрации</a>
+        </p>
+    </form>
+</div>
+
+<script>
+// Автоматическая фокусировка на поле ввода кода
+document.addEventListener('DOMContentLoaded', function() {
+    const codeInput = document.getElementById('code');
+    if (codeInput) {
+        codeInput.focus();
+        
+        // Разрешаем только цифры
+        codeInput.addEventListener('input', function(e) {
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+    }
+});
+</script>
+{% endblock %}

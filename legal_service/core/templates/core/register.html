@@ -12,6 +12,7 @@
     
     <form method="post">
         {% csrf_token %}
+        <input type="hidden" name="step" value="request_code">
         
         <div class="form-group">
             <label for="username">Имя пользователя</label>
@@ -25,12 +26,16 @@
         
         <div class="form-group">
             <label for="password">Пароль</label>
-            <input type="password" name="password" id="password" required placeholder="Придумайте пароль">
+            <input type="password" name="password" id="password" required placeholder="Придумайте пароль" minlength="8">
         </div>
         
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Зарегистрироваться</button>
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Получить код подтверждения</button>
         
-        <p style="text-align: center; margin-top: 1.5rem; color: var(--text-light);">
+        <p style="text-align: center; margin-top: 1.5rem; color: var(--text-light); font-size: 0.9rem;">
+            Нажимая кнопку, вы соглашаетесь с тем, что на указанный email будет отправлен код подтверждения.
+        </p>
+        
+        <p style="text-align: center; margin-top: 1rem; color: var(--text-light);">
             Уже есть аккаунт? <a href="{% url 'login' %}" style="color: var(--primary); font-weight: 600;">Войти</a>
         </p>
     </form>

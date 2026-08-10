@@ -1,5 +1,19 @@
 from django.contrib import admin
-from .models import ChatRoom, Message, LegalService, Consultation
+from .models import ChatRoom, Message, LegalService, Consultation, EmailVerificationCode
+
+
+@admin.register(EmailVerificationCode)
+class EmailVerificationCodeAdmin(admin.ModelAdmin):
+    list_display = ['email', 'code', 'created_at', 'is_used']
+    list_filter = ['is_used', 'created_at']
+    search_fields = ['email']
+    readonly_fields = ['email', 'code', 'created_at', 'is_used']
+    
+    def has_add_permission(self, request):
+        return False
+    
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(ChatRoom)
