@@ -1,0 +1,92 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<section class="hero">
+    <div class="container">
+        <h1>Юридическая помощь<br>онлайн</h1>
+        <p>Профессиональные юристы готовы помочь вам в любой ситуации</p>
+        <div class="hero-buttons">
+            {% if user.is_authenticated %}
+                <a href="{% url 'dashboard' %}" class="btn btn-primary">Личный кабинет</a>
+            {% else %}
+                <a href="{% url 'register' %}" class="btn btn-primary">Начать консультацию</a>
+                <a href="#services" class="btn btn-secondary">Узнать больше</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section id="services" class="container">
+    <h2 style="text-align: center; font-size: 2.5rem; margin: 4rem 0 2rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Наши услуги</h2>
+    <div class="services-grid">
+        {% for service in services %}
+        <div class="card fade-in">
+            <div class="card-icon">⚖️</div>
+            <h3>{{ service.title }}</h3>
+            <p>{{ service.description|truncatewords:20 }}</p>
+            <div class="card-price">{{ service.price }} ₽</div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'create_consultation' service.id %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Заказать</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Войти для заказа</a>
+            {% endif %}
+        </div>
+        {% empty %}
+        <div class="card fade-in">
+            <div class="card-icon">⚖️</div>
+            <h3>Консультация юриста</h3>
+            <p>Профессиональная юридическая консультация по любым вопросам</p>
+            <div class="card-price">5 000 ₽</div>
+            {% if user.is_authenticated %}
+                <a href="#" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Заказать</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Войти для заказа</a>
+            {% endif %}
+        </div>
+        <div class="card fade-in">
+            <div class="card-icon">📄</div>
+            <h3>Составление документов</h3>
+            <p>Подготовка исков, жалоб, договоров и других юридических документов</p>
+            <div class="card-price">7 500 ₽</div>
+            {% if user.is_authenticated %}
+                <a href="#" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Заказать</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Войти для заказа</a>
+            {% endif %}
+        </div>
+        <div class="card fade-in">
+            <div class="card-icon">🏛️</div>
+            <h3>Представительство в суде</h3>
+            <p>Защита ваших интересов в судах всех инстанций</p>
+            <div class="card-price">15 000 ₽</div>
+            {% if user.is_authenticated %}
+                <a href="#" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Заказать</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Войти для заказа</a>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container" style="padding: 4rem 0; text-align: center;">
+    <h2 style="font-size: 2.5rem; margin-bottom: 2rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Почему выбирают нас</h2>
+    <div class="services-grid">
+        <div class="card">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">👨‍⚖️</div>
+            <h3>Опытные юристы</h3>
+            <p>Все наши специалисты имеют более 10 лет практики</p>
+        </div>
+        <div class="card">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">💬</div>
+            <h3>Онлайн-чат</h3>
+            <p>Общайтесь с юристом в удобном чате в любое время</p>
+        </div>
+        <div class="card">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🔒</div>
+            <h3>Конфиденциальность</h3>
+            <p>Гарантируем полную конфиденциальность вашей информации</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

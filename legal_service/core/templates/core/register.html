@@ -1,0 +1,38 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="form-container">
+    <h2 style="text-align: center; margin-bottom: 2rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Регистрация</h2>
+    
+    {% if error %}
+    <div style="background: #ffe6e6; color: #d63031; padding: 1rem; border-radius: 10px; margin-bottom: 1.5rem; text-align: center;">
+        {{ error }}
+    </div>
+    {% endif %}
+    
+    <form method="post">
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="username">Имя пользователя</label>
+            <input type="text" name="username" id="username" required placeholder="Придумайте имя пользователя">
+        </div>
+        
+        <div class="form-group">
+            <label for="email">Email</label>
+            <input type="email" name="email" id="email" required placeholder="Введите email">
+        </div>
+        
+        <div class="form-group">
+            <label for="password">Пароль</label>
+            <input type="password" name="password" id="password" required placeholder="Придумайте пароль">
+        </div>
+        
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Зарегистрироваться</button>
+        
+        <p style="text-align: center; margin-top: 1.5rem; color: var(--text-light);">
+            Уже есть аккаунт? <a href="{% url 'login' %}" style="color: var(--primary); font-weight: 600;">Войти</a>
+        </p>
+    </form>
+</div>
+{% endblock %}

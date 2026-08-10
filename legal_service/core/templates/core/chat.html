@@ -1,0 +1,170 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="chat-container">
+    <div class="chat-sidebar">
+        <div style="padding: 1.5rem; border-bottom: 1px solid var(--border-color);">
+            <h3>Чаты</h3>
+        </div>
+        {% for room in user.chat_rooms.all %}
+        <a href="{% url 'chat_room' room.id %}" 
+           class="card" 
+           style="margin: 0.5rem; padding: 1rem; border-radius: 10px; display: block; text-decoration: none; color: inherit; {% if room.id == room_id %}background: var(--gradient); color: white;{% endif %}">
+            <h4 style="margin-bottom: 0.25rem;">{{ room.name|default:"Чат #"|add:room.id }}</h4>
+            <p style="font-size: 0.85rem; opacity: 0.7;">{{ room.updated_at|date:"d.m.Y H:i" }}</p>
+        </a>
+        {% empty %}
+        <p style="padding: 1rem; color: var(--text-light);">Нет активных чатов</p>
+        {% endfor %}
+    </div>
+    
+    <div class="chat-main">
+        <div class="chat-header">
+            <h2>{{ room.name|default:"Чат #"|add:room.id }}</h2>
+            <p style="color: var(--text-light); font-size: 0.9rem;">
+                Участники: {% for p in room.participants.all %}{{ p.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+            </p>
+        </div>
+        
+        <div class="chat-messages" id="chat-messages">
+            {% for message in messages %}
+            <div class="message {% if message.sender == user %}sent{% else %}received{% endif %}">
+                <div class="message-content">
+                    {% if message.sender != user %}
+                        <div class="message-sender">{{ message.sender.username }}</div>
+                    {% endif %}
+                    <div>{{ message.content }}</div>
+                    <div class="message-time">{{ message.created_at|date:"H:i" }}</div>
+                </div>
+            </div>
+            {% empty %}
+            <p style="text-align: center; color: var(--text-light); margin-top: 2rem;">Сообщений пока нет. Напишите первое!</p>
+            {% endfor %}
+        </div>
+        
+        <div class="typing-indicator" id="typing-indicator"></div>
+        
+        <div class="chat-input">
+            <input type="text" id="message-input" placeholder="Введите сообщение..." autocomplete="off">
+            <button class="btn btn-primary" id="send-btn" style="border-radius: 50px; width: 60px; height: 60px; padding: 0; display: flex; align-items: center; justify-content: center;">➤</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    const roomId = {{ room_id }};
+    const currentUsername = "{{ user.username }}";
+    let typingTimeout;
+    let isTyping = false;
+    
+    // WebSocket подключение
+    const chatSocket = new WebSocket(
+        'ws://' + window.location.host + '/ws/chat/' + roomId + '/'
+    );
+    
+    chatSocket.onopen = function(e) {
+        console.log('WebSocket подключен');
+    };
+    
+    chatSocket.onclose = function(e) {
+        console.log('WebSocket отключен');
+    };
+    
+    chatSocket.onmessage = function(e) {
+        const data = JSON.parse(e.data);
+        
+        if (data.type === 'message') {
+            appendMessage(data.message, data.username, data.timestamp, data.user_id !== {{ user.id }});
+        } else if (data.type === 'typing') {
+            showTypingIndicator(data.username, data.is_typing);
+        }
+    };
+    
+    chatSocket.onerror = function(e) {
+        console.error('Ошибка WebSocket:', e);
+    };
+    
+    // Отправка сообщения по клику
+    $('#send-btn').click(function() {
+        sendMessage();
+    });
+    
+    // Отправка сообщения по Enter
+    $('#message-input').keypress(function(e) {
+        if (e.which === 13) {
+            sendMessage();
+        } else {
+            sendTypingStatus();
+        }
+    });
+    
+    function sendMessage() {
+        const message = $('#message-input').val().trim();
+        if (message && chatSocket.readyState === WebSocket.OPEN) {
+            chatSocket.send(JSON.stringify({
+                'message': message,
+                'type': 'message'
+            }));
+            $('#message-input').val('');
+        }
+    }
+    
+    function sendTypingStatus() {
+        if (!isTyping && chatSocket.readyState === WebSocket.OPEN) {
+            isTyping = true;
+            chatSocket.send(JSON.stringify({
+                'type': 'typing',
+                'is_typing': true
+            }));
+            
+            clearTimeout(typingTimeout);
+            typingTimeout = setTimeout(function() {
+                isTyping = false;
+                if (chatSocket.readyState === WebSocket.OPEN) {
+                    chatSocket.send(JSON.stringify({
+                        'type': 'typing',
+                        'is_typing': false
+                    }));
+                }
+            }, 1000);
+        }
+    }
+    
+    function appendMessage(message, username, timestamp, isReceived) {
+        const messageHtml = `
+            <div class="message ${isReceived ? 'received' : 'sent'} fade-in">
+                <div class="message-content">
+                    ${isReceived ? '<div class="message-sender">' + username + '</div>' : ''}
+                    <div>${message}</div>
+                    <div class="message-time">${timestamp}</div>
+                </div>
+            </div>
+        `;
+        $('#chat-messages').append(messageHtml);
+        scrollToBottom();
+    }
+    
+    function showTypingIndicator(username, isTyping) {
+        if (username === currentUsername) return;
+        
+        const $indicator = $('#typing-indicator');
+        if (isTyping) {
+            $indicator.text(username + ' печатает...').addClass('active');
+        } else {
+            $indicator.removeClass('active');
+        }
+    }
+    
+    function scrollToBottom() {
+        const $messages = $('#chat-messages');
+        $messages.scrollTop($messages[0].scrollHeight);
+    }
+    
+    // Прокрутка вниз при загрузке
+    scrollToBottom();
+});
+</script>
+{% endblock %}

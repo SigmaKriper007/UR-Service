@@ -1,0 +1,90 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="container" style="padding-top: 100px;">
+    <h1 style="margin-bottom: 2rem; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">Личный кабинет</h1>
+    
+    <div class="dashboard-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ consultations.count }}</div>
+            <div class="stat-label">Мои консультации</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ chat_rooms.count }}</div>
+            <div class="stat-label">Чаты</div>
+        </div>
+        {% if user.is_staff %}
+        <div class="stat-card">
+            <div class="stat-number">{{ services.count|default:0 }}</div>
+            <div class="stat-label">Мои услуги</div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div style="margin-top: 3rem;">
+        <h2 style="margin-bottom: 1.5rem;">Мои консультации</h2>
+        {% if consultations %}
+            <div class="services-grid">
+                {% for consultation in consultations %}
+                <div class="card">
+                    <h3>{{ consultation.service.title }}</h3>
+                    <p>{{ consultation.description|truncatewords:15 }}</p>
+                    <p><strong>Статус:</strong> 
+                        {% if consultation.status == 'pending' %}
+                            <span style="color: orange;">Ожидает</span>
+                        {% elif consultation.status == 'accepted' %}
+                            <span style="color: green;">Принята</span>
+                        {% elif consultation.status == 'completed' %}
+                            <span style="color: blue;">Завершена</span>
+                        {% else %}
+                            <span style="color: red;">Отменена</span>
+                        {% endif %}
+                    </p>
+                    {% if consultation.chat_room %}
+                        <a href="{% url 'chat_room' consultation.chat_room.id %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Перейти в чат</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: var(--text-light);">У вас пока нет консультаций. <a href="#services" style="color: var(--primary);">Посмотреть услуги</a></p>
+        {% endif %}
+    </div>
+
+    {% if user.is_staff and client_consultations %}
+    <div style="margin-top: 3rem;">
+        <h2 style="margin-bottom: 1.5rem;">Консультации клиентов</h2>
+        <div class="services-grid">
+            {% for consultation in client_consultations %}
+            <div class="card">
+                <h3>{{ consultation.service.title }}</h3>
+                <p><strong>Клиент:</strong> {{ consultation.user.username }}</p>
+                <p>{{ consultation.description|truncatewords:15 }}</p>
+                <p><strong>Статус:</strong> {{ consultation.get_status_display }}</p>
+                {% if consultation.chat_room %}
+                    <a href="{% url 'chat_room' consultation.chat_room.id %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Перейти в чат</a>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div style="margin-top: 3rem;">
+        <h2 style="margin-bottom: 1.5rem;">Мои чаты</h2>
+        {% if chat_rooms %}
+            <div class="services-grid">
+                {% for room in chat_rooms %}
+                <div class="card">
+                    <h3>{{ room.name|default:"Чат #"|add:room.id }}</h3>
+                    <p style="color: var(--text-light);">Обновлено: {{ room.updated_at|date:"d.m.Y H:i" }}</p>
+                    <a href="{% url 'chat_room' room.id %}" class="btn btn-primary" style="margin-top: 1rem; width: 100%; text-align: center;">Открыть чат</a>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p style="color: var(--text-light);">У вас пока нет активных чатов</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
